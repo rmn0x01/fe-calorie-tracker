@@ -1,0 +1,5 @@
+{
+  "name": "CaloTrack",
+  "description": "A simple and responsive calorie tracking application.",
+  "requestFramePermissions": []
+}
