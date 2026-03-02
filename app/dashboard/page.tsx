@@ -12,6 +12,7 @@ export default function DashboardPage() {
   const [totalCalories, setTotalCalories] = useState<number>(0);
   const [recentMeals, setRecentMeals] = useState<any[]>([]);
   const [calorieGoal, setCalorieGoal] = useState<number>(2000);
+  const [weeklyAvg, setWeeklyAvg] = useState<number | null>(null);
   const [isEditingGoal, setIsEditingGoal] = useState(false);
   const [tempGoal, setTempGoal] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
@@ -20,14 +21,16 @@ export default function DashboardPage() {
     async function fetchTodayData() {
       try {
         const today = new Date().toISOString().split('T')[0];
-        const [caloriesResponse, mealsResponse, userResponse] = await Promise.all([
+        const [caloriesResponse, mealsResponse, userResponse, weeklyAvgResponse] = await Promise.all([
           apiFetch('/calorie-entry/calories-today'),
           apiFetch(`/calorie-entry?dateFilter=${today}`),
-          apiFetch('/user-management/my')
+          apiFetch('/user-management/my'),
+          apiFetch('/calorie-entry/avg-calories-weekly')
         ]);
         
         setTotalCalories(caloriesResponse.data.totalCalories);
         setRecentMeals(mealsResponse.data || []);
+        setWeeklyAvg(weeklyAvgResponse.data?.avg_calories_weekly || null);
         
         // Set calorie goal from user data, default to 2000 if null
         const userGoal = userResponse.calorieGoal;
@@ -102,7 +105,7 @@ export default function DashboardPage() {
       <header className="sticky top-0 z-10 bg-white/80 backdrop-blur-md border-bottom border-zinc-100 px-6 py-4 flex items-center justify-between">
         <div>
           <h1 className="font-display text-xl font-bold text-zinc-900">
-            Hello, {user?.firstName || 'User'}
+            Hello, {user?.firstName || 'User'} {user?.lastName || 'User'}
           </h1>
           <div className="flex items-center gap-1 text-zinc-500 text-xs font-medium">
             <Calendar className="h-3 w-3" />
@@ -185,7 +188,9 @@ export default function DashboardPage() {
               <span className="text-[10px] font-bold">AVG</span>
             </div>
             <div className="text-zinc-500 text-xs font-medium uppercase">Weekly Avg</div>
-            <div className="text-xl font-bold text-zinc-900">1,850</div>
+            <div className="text-xl font-bold text-zinc-900">
+              {weeklyAvg !== null ? weeklyAvg.toLocaleString() : '0'}
+            </div>
           </div>
         </div>
 
