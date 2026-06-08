@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { apiFetch } from '@/lib/api';
 import { motion } from 'motion/react';
-import { ArrowLeft, Flame, TrendingUp, Award, Calendar, Target, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Flame, TrendingUp, Award, Calendar, Target, ChevronLeft, ChevronRight, UtensilsCrossed } from 'lucide-react';
 import Link from 'next/link';
 
 interface DayData {
@@ -383,6 +383,13 @@ export default function WeeklyPage() {
           >
             <BarChartIcon className="h-5 w-5" />
             <span className="text-[10px] font-medium">Week</span>
+          </Link>
+          <Link
+            href="/meal"
+            className="flex flex-col items-center gap-1 text-zinc-400 hover:text-zinc-900 transition-colors"
+          >
+            <UtensilsCrossed className="h-5 w-5" />
+            <span className="text-[10px] font-medium">Meal</span>
           </Link>
         </div>
       </nav>
