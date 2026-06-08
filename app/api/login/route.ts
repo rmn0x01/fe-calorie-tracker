@@ -1,22 +1,24 @@
 import { NextResponse } from 'next/server';
 
-// Mock database in memory (will reset on server restart)
-const users = [
-  {
-    id: '1',
-    email: 'test@example.com',
-    password: 'password123',
-    firstName: 'John',
-    lastName: 'Doe',
-  }
-];
-
-const entries: any[] = [];
+// Initialize shared mock users if not already done
+if (!(global as any).mockUsers) {
+  (global as any).mockUsers = [
+    {
+      id: '1',
+      email: 'superadmin@foo.com',
+      password: 'default1337',
+      firstName: 'John',
+      lastName: 'Doe',
+      calorieGoal: 2000,
+    },
+  ];
+}
 
 export async function POST(request: Request) {
   try {
     const { email, password } = await request.json();
-    const user = users.find(u => u.email === email && u.password === password);
+    const users = (global as any).mockUsers as Array<any>;
+    const user = users.find((u: any) => u.email === email && u.password === password);
 
     if (!user) {
       return NextResponse.json(

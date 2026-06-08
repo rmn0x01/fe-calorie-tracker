@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { apiFetch } from '@/lib/api';
 import { motion } from 'motion/react';
-import { Plus, LogOut, Flame, TrendingUp, Calendar } from 'lucide-react';
+import { Plus, LogOut, Flame, TrendingUp, Calendar, Wheat, Cookie, ChefHat, BarChart3 } from 'lucide-react';
 import Link from 'next/link';
 
 export default function DashboardPage() {
@@ -13,6 +13,9 @@ export default function DashboardPage() {
   const [recentMeals, setRecentMeals] = useState<any[]>([]);
   const [calorieGoal, setCalorieGoal] = useState<number>(2000);
   const [weeklyAvg, setWeeklyAvg] = useState<number | null>(null);
+  const [totalProtein, setTotalProtein] = useState<number>(0);
+  const [totalCarbs, setTotalCarbs] = useState<number>(0);
+  const [totalFat, setTotalFat] = useState<number>(0);
   const [isEditingGoal, setIsEditingGoal] = useState(false);
   const [tempGoal, setTempGoal] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
@@ -28,9 +31,18 @@ export default function DashboardPage() {
           apiFetch('/calorie-entry/avg-calories-weekly')
         ]);
         
+        const meals = mealsResponse.data || [];
         setTotalCalories(caloriesResponse.data.totalCalories);
-        setRecentMeals(mealsResponse.data || []);
+        setRecentMeals(meals);
         setWeeklyAvg(weeklyAvgResponse.data?.avg_calories_weekly || null);
+        
+        // Calculate macro totals
+        const protein = meals.reduce((sum: number, m: any) => sum + (m.protein || 0), 0);
+        const carbs = meals.reduce((sum: number, m: any) => sum + (m.carbs || 0), 0);
+        const fat = meals.reduce((sum: number, m: any) => sum + (m.fat || 0), 0);
+        setTotalProtein(Math.round(protein));
+        setTotalCarbs(Math.round(carbs));
+        setTotalFat(Math.round(fat));
         
         // Set calorie goal from user data, default to 2000 if null
         const userGoal = userResponse.calorieGoal;
@@ -182,17 +194,89 @@ export default function DashboardPage() {
             <div className={`text-xl font-bold ${totalCalories > calorieGoal ? 'text-red-600' : 'text-zinc-900'}`}>
               {totalCalories > calorieGoal ? `+${totalCalories - calorieGoal}` : calorieGoal - totalCalories}
             </div>
-          </div>
-          <div className="bg-white p-5 rounded-2xl border border-zinc-100 shadow-sm">
-            <div className="h-5 w-5 flex items-center justify-center rounded-full bg-zinc-100 text-zinc-500 mb-2">
-              <span className="text-[10px] font-bold">AVG</span>
-            </div>
-            <div className="text-zinc-500 text-xs font-medium uppercase">Weekly Avg</div>
-            <div className="text-xl font-bold text-zinc-900">
-              {weeklyAvg !== null ? weeklyAvg.toLocaleString() : '0'}
+            <div className="text-xs text-zinc-400 mt-1">
+              {recentMeals.length} meal{recentMeals.length !== 1 ? 's' : ''} today
             </div>
           </div>
+          <Link href="/weekly" className="block">
+            <div className="bg-white p-5 rounded-2xl border border-zinc-100 shadow-sm hover:border-emerald-200 hover:shadow-emerald-100 transition-all duration-200 cursor-pointer group">
+              <div className="h-5 w-5 flex items-center justify-center rounded-full bg-emerald-100 text-emerald-600 mb-2 group-hover:bg-emerald-200 transition-colors">
+                <BarChart3 className="h-3.5 w-3.5" />
+              </div>
+              <div className="text-zinc-500 text-xs font-medium uppercase">Weekly Avg</div>
+              <div className="text-xl font-bold text-zinc-900">
+                {weeklyAvg !== null ? weeklyAvg.toLocaleString() : '0'}
+              </div>
+              <div className="text-xs text-emerald-600 mt-1 font-medium group-hover:underline">
+                View details →
+              </div>
+            </div>
+          </Link>
         </div>
+
+        {/* Macro Breakdown */}
+        {(totalProtein > 0 || totalCarbs > 0 || totalFat > 0) && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-white p-5 rounded-2xl border border-zinc-100 shadow-sm space-y-4"
+          >
+            <h3 className="font-display text-base font-bold text-zinc-900">Macros Today</h3>
+            <div className="space-y-3">
+              {/* Protein */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-sm">
+                  <div className="flex items-center gap-2">
+                    <Wheat className="h-4 w-4 text-amber-500" />
+                    <span className="font-medium text-zinc-700">Protein</span>
+                  </div>
+                  <span className="font-semibold text-zinc-900">{totalProtein}g</span>
+                </div>
+                <div className="h-2 bg-zinc-100 rounded-full overflow-hidden">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.min((totalProtein / 100) * 100, 100)}%` }}
+                    className="h-full bg-amber-500 rounded-full"
+                  />
+                </div>
+              </div>
+              {/* Carbs */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-sm">
+                  <div className="flex items-center gap-2">
+                    <Cookie className="h-4 w-4 text-orange-500" />
+                    <span className="font-medium text-zinc-700">Carbs</span>
+                  </div>
+                  <span className="font-semibold text-zinc-900">{totalCarbs}g</span>
+                </div>
+                <div className="h-2 bg-zinc-100 rounded-full overflow-hidden">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.min((totalCarbs / 100) * 100, 100)}%` }}
+                    className="h-full bg-orange-500 rounded-full"
+                  />
+                </div>
+              </div>
+              {/* Fat */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-sm">
+                  <div className="flex items-center gap-2">
+                    <ChefHat className="h-4 w-4 text-sky-500" />
+                    <span className="font-medium text-zinc-700">Fat</span>
+                  </div>
+                  <span className="font-semibold text-zinc-900">{totalFat}g</span>
+                </div>
+                <div className="h-2 bg-zinc-100 rounded-full overflow-hidden">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.min((totalFat / 100) * 100, 100)}%` }}
+                    className="h-full bg-sky-500 rounded-full"
+                  />
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
 
         {/* Recent Meals */}
         <div className="space-y-4">
@@ -226,7 +310,7 @@ export default function DashboardPage() {
       </main>
 
       {/* Floating Action Button */}
-      <div className="fixed bottom-8 left-0 right-0 px-6 flex justify-center">
+      <div className="fixed bottom-20 left-0 right-0 px-6 flex justify-center">
         <Link href="/add" className="w-full max-w-md">
           <motion.button
             whileHover={{ scale: 1.02 }}
@@ -238,6 +322,39 @@ export default function DashboardPage() {
           </motion.button>
         </Link>
       </div>
+
+      {/* Bottom Navigation */}
+      <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-zinc-100 px-6 py-3">
+        <div className="max-w-md mx-auto flex items-center justify-around">
+          <Link
+            href="/dashboard"
+            className="flex flex-col items-center gap-1 text-emerald-600"
+          >
+            <Flame className="h-5 w-5" />
+            <span className="text-[10px] font-medium">Today</span>
+          </Link>
+          <Link
+            href="/weekly"
+            className="flex flex-col items-center gap-1 text-zinc-400 hover:text-zinc-900 transition-colors"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-5 w-5"
+            >
+              <rect x="3" y="12" width="4" height="8" rx="1" />
+              <rect x="10" y="6" width="4" height="14" rx="1" />
+              <rect x="17" y="9" width="4" height="11" rx="1" />
+            </svg>
+            <span className="text-[10px] font-medium">Week</span>
+          </Link>
+        </div>
+      </nav>
     </div>
   );
 }

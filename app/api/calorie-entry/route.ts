@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
 
-// This is a mock implementation to match the OpenAPI spec
-// In a real scenario, this would use a database
-const entries: any[] = [];
+// Initialize shared mock entries if not already done
+if (!(global as any).mockEntries) (global as any).mockEntries = [];
 
 export async function POST(request: Request) {
   const authHeader = request.headers.get('Authorization');
@@ -17,13 +16,16 @@ export async function POST(request: Request) {
       userId: '1',
       foodName: body.foodName,
       calorieAmount: body.calorieAmount,
-      notes: body.notes,
+      protein: body.protein || null,
+      carbs: body.carbs || null,
+      fat: body.fat || null,
+      quantity: body.quantity || null,
+      unit: body.unit || null,
+      mealType: body.mealType || null,
+      notes: body.notes || null,
       createdAt: new Date().toISOString(),
     };
     
-    // We'll use a global variable to persist across requests in this dev session
-    // Note: This is hacky but works for a single-user demo in Next.js dev server
-    if (!(global as any).mockEntries) (global as any).mockEntries = [];
     (global as any).mockEntries.push(entry);
 
     return NextResponse.json({ data: entry }, { status: 201 });
@@ -38,20 +40,33 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
   }
 
-  const path = new URL(request.url).pathname;
-  
-  if (path.endsWith('/calories-today')) {
-    const mockEntries = (global as any).mockEntries || [];
-    const today = new Date().toISOString().split('T')[0];
-    
-    const total = mockEntries
-      .filter((e: any) => e.createdAt.startsWith(today))
-      .reduce((sum: number, e: any) => sum + e.calorieAmount, 0);
+  const { searchParams } = new URL(request.url);
+  const dateFilter = searchParams.get('dateFilter');
+  const days = searchParams.get('days');
 
-    return NextResponse.json({
-      data: { totalCalories: total }
-    });
+  let entries = (global as any).mockEntries || [];
+
+  // Filter by specific date
+  if (dateFilter) {
+    entries = entries.filter((e: any) => e.createdAt.startsWith(dateFilter));
   }
 
-  return NextResponse.json({ data: (global as any).mockEntries || [] });
+  // Filter by last N days
+  if (days) {
+    const numDays = parseInt(days);
+    if (!isNaN(numDays) && numDays > 0) {
+      const startDate = new Date();
+      startDate.setDate(startDate.getDate() - (numDays - 1));
+      const startDateStr = startDate.toISOString().split('T')[0];
+      entries = entries.filter((e: any) => {
+        const entryDate = e.createdAt.split('T')[0];
+        return entryDate >= startDateStr;
+      });
+    }
+  }
+
+  // Sort by createdAt descending (newest first)
+  entries.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  return NextResponse.json({ data: entries });
 }
