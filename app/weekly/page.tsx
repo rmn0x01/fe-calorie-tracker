@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { apiFetch } from '@/lib/api';
 import { motion } from 'motion/react';
-import { ArrowLeft, Flame, TrendingUp, Award, Calendar, Target, ChevronLeft, ChevronRight, UtensilsCrossed } from 'lucide-react';
+import { ArrowLeft, Flame, TrendingUp, Award, Calendar, Target, ChevronLeft, ChevronRight, UtensilsCrossed, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 
 interface DayData {
@@ -24,16 +24,16 @@ export default function WeeklyPage() {
   const [weeklyTotal, setWeeklyTotal] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
   const [weekOffset, setWeekOffset] = useState(0);
+  const [aiAnalysis, setAiAnalysis] = useState<string | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [weekStartStr, setWeekStartStr] = useState('');
+  const [weekEndStr, setWeekEndStr] = useState('');
 
   const fetchWeeklyData = async () => {
     try {
       const userResponse = await apiFetch('/user-management/my');
       const goal = userResponse.calorieGoal || 2000;
       setCalorieGoal(goal);
-
-      // Fetch all entries
-      const entriesResponse = await apiFetch('/calorie-entry');
-      const allEntries = entriesResponse.data || [];
 
       // Calculate week range based on offset (0 = current week, -1 = last week, etc.)
       const now = new Date();
@@ -43,6 +43,22 @@ export default function WeeklyPage() {
       const weekStart = new Date(now);
       weekStart.setDate(now.getDate() + mondayOffset + weekOffset * 7);
       weekStart.setHours(0, 0, 0, 0);
+
+      const weekEnd = new Date(weekStart);
+      weekEnd.setDate(weekStart.getDate() + 6);
+      weekEnd.setHours(23, 59, 59, 999);
+
+      const startDateStr = weekStart.toISOString().split('T')[0];
+      const endDateStr = weekEnd.toISOString().split('T')[0];
+      setWeekStartStr(startDateStr);
+      setWeekEndStr(endDateStr);
+
+      // Reset AI analysis when week changes
+      setAiAnalysis(null);
+
+      // Fetch entries filtered by date range
+      const entriesResponse = await apiFetch(`/calorie-entry?startDate=${startDateStr}&endDate=${endDateStr}`);
+      const allEntries = entriesResponse.data || [];
 
       const dayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -96,6 +112,20 @@ export default function WeeklyPage() {
   const navigateWeek = (direction: number) => {
     setWeekOffset(prev => prev + direction);
     setIsLoading(true);
+  };
+
+  const handleAiAnalyze = async () => {
+    if (!weekStartStr || !weekEndStr) return;
+    setIsAnalyzing(true);
+    try {
+      const response = await apiFetch(`/calorie-entry/analyze-weekly?startDate=${weekStartStr}&endDate=${weekEndStr}`);
+      setAiAnalysis(response.data);
+    } catch (err) {
+      console.error('AI analysis failed:', err);
+      setAiAnalysis('Failed to generate analysis. Please try again.');
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
 
   // Stats calculations
@@ -296,6 +326,38 @@ export default function WeeklyPage() {
               <div className="text-[10px] text-zinc-400">out of 7 days</div>
             </div>
           </div>
+        </motion.div>
+
+        {/* AI Analyze */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+        >
+          {aiAnalysis ? (
+            <div className="bg-gradient-to-br from-emerald-50 to-teal-50 p-5 rounded-2xl border border-emerald-100 shadow-sm">
+              <div className="flex items-center gap-2 mb-3">
+                <Sparkles className="h-4 w-4 text-emerald-600" />
+                <h3 className="font-display text-sm font-bold text-emerald-800">AI Analysis</h3>
+              </div>
+              <p className="text-sm text-emerald-900 leading-relaxed whitespace-pre-line">
+                {aiAnalysis.split(/(\*\*[^*]+\*\*)/).map((part, i) =>
+                  part.startsWith('**') && part.endsWith('**')
+                    ? <strong key={i} className="font-bold text-emerald-950">{part.slice(2, -2)}</strong>
+                    : part
+                )}
+              </p>
+            </div>
+          ) : (
+            <button
+              onClick={handleAiAnalyze}
+              disabled={isAnalyzing}
+              className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 disabled:from-zinc-300 disabled:to-zinc-300 text-white font-semibold text-sm py-3 px-4 rounded-2xl transition-all shadow-sm"
+            >
+              <Sparkles className="h-4 w-4" />
+              {isAnalyzing ? 'Analyzing...' : 'AI Analyze'}
+            </button>
+          )}
         </motion.div>
 
         {/* Day Breakdown */}
