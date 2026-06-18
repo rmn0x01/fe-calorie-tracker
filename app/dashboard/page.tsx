@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { apiFetch } from '@/lib/api';
 import { motion } from 'motion/react';
-import { Plus, LogOut, Flame, TrendingUp, Calendar, Wheat, Cookie, ChefHat, BarChart3 } from 'lucide-react';
+import { Plus, LogOut, Flame, TrendingUp, Calendar, Wheat, Cookie, ChefHat, BarChart3, UtensilsCrossed } from 'lucide-react';
 import Link from 'next/link';
 
 export default function DashboardPage() {
@@ -352,6 +352,13 @@ export default function DashboardPage() {
               <rect x="17" y="9" width="4" height="11" rx="1" />
             </svg>
             <span className="text-[10px] font-medium">Week</span>
+          </Link>
+          <Link
+            href="/meal"
+            className="flex flex-col items-center gap-1 text-zinc-400 hover:text-zinc-900 transition-colors"
+          >
+            <UtensilsCrossed className="h-5 w-5" />
+            <span className="text-[10px] font-medium">Meal</span>
           </Link>
         </div>
       </nav>
